@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = purge ]; then
+    rm -f /etc/camentropy/cert.pem /etc/camentropy/key.pem /etc/camentropy/api-keys.txt
+    rmdir --ignore-fail-on-non-empty /etc/camentropy 2>/dev/null || true
+    rm -rf /var/lib/camentropy
+fi
+
+#DEBHELPER#

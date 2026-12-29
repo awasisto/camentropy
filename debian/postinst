@@ -1,0 +1,34 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ]; then
+    adduser --quiet --system --group --home /nonexistent --no-create-home camentropy
+    cd /etc/camentropy
+
+    if [ ! -e cert.pem ] && [ ! -e key.pem ]; then
+        host=$(uname -n)
+        (
+            umask 077
+            openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+                -keyout key.pem.new -out cert.pem.new -days 3650 -subj "/CN=camentropy" \
+                -addext "subjectAltName=DNS:$host,DNS:$host.local,DNS:localhost,IP:127.0.0.1,IP:::1" 2>/dev/null
+        )
+        chown root:camentropy key.pem.new
+        chmod 640 key.pem.new
+        chmod 644 cert.pem.new
+        mv key.pem.new key.pem
+        mv cert.pem.new cert.pem
+    fi
+
+    if [ -z "$2" ]; then
+        [ -e api-keys.txt ] || (umask 077 && : > api-keys.txt)
+        for f in key.pem api-keys.txt; do
+            [ -e "$f" ] || continue
+            chown root:camentropy "$f"
+            chmod 640 "$f"
+        done
+    fi
+    cd /
+fi
+
+#DEBHELPER#
